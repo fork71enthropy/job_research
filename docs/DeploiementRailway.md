@@ -23,7 +23,9 @@
    ```
    Ou sans les afficher : `railway variables --service <nom> --set-from-stdin <CLÉ> --skip-deploys`.
 4. `railway up --service quotidien` et `railway up --service bot` (le `.env` n'est pas envoyé : `.dockerignore`).
-5. Test : lancer le cron `bot` à la main (Deployments), envoyer un numéro au bot, vérifier la réponse au passage suivant. Le lendemain, vérifier le heartbeat de 8 h.
+5. Test : le cron `bot` tourne dans les 10 minutes (il crée les tables au premier passage) ; envoyer un numéro au bot, vérifier la réponse au passage suivant. Le lendemain, vérifier le heartbeat de 8 h.
+
+**Changer la commande ou l'horaire** : `configurer_railway.py` modifie le réglage du service, mais une nouvelle commande de démarrage ne vaut qu'à partir du déploiement suivant (`railway up --service <nom> --ci`) ; l'horaire du cron, lui, change tout de suite. Pour tester `quotidien` hors de 8 h (fait le 21/12/2026) : régler la commande sur `taches.py quotidien --forcer` et le cron quelques minutes plus tard, `railway up`, attendre le passage, puis `configurer_railway.py` et `railway up` à nouveau pour revenir à la normale.
 
 **À partir de là, ne lance plus `taches.py bot` ni `bot.py` en local** : deux lecteurs `getUpdates` se voleraient les messages. La base Railway démarre vide (l'historique local ne suit pas).
 
