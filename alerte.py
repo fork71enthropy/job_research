@@ -1,3 +1,6 @@
+import re
+import unicodedata
+
 import psycopg
 from psycopg.rows import dict_row
 
@@ -7,21 +10,47 @@ from telegram import envoyer
 
 NB_OFFRES = 5
 
-# Les 5 meilleures offres jamais envoyées, encore en ligne aujourd'hui (vues à la collecte du jour).
-# À score égal, la plus récente.
-REQUETE_SELECTION = """
+# Candidates : offres jamais envoyées, notées, encore en ligne aujourd'hui (vues à la collecte du jour),
+# de la meilleure à la moins bonne ; à score égal, la plus récente.
+REQUETE_CANDIDATES = """
     SELECT id, intitule, entreprise, lieu, type_contrat, date_debut, duree_mois, url, score, justification
     FROM offres
     WHERE statut = 'nouvelle'
       AND score IS NOT NULL
       AND date_derniere_vue >= date_trunc('day', now() AT TIME ZONE 'Europe/Paris') AT TIME ZONE 'Europe/Paris'
     ORDER BY score DESC, date_publication DESC NULLS LAST, id DESC
-    LIMIT %s
 """
+REQUETE_DEJA_TRAITEES = "SELECT entreprise, intitule FROM offres WHERE statut <> 'nouvelle'"
+
+MENTION_GENRE = re.compile(r"\(?\b[hf]\s*/\s*[hf]\b\)?", re.IGNORECASE)
+
+
+def normaliser(texte):
+    texte = unicodedata.normalize("NFKD", MENTION_GENRE.sub(" ", texte or "")).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", " ", texte.lower()).strip()
+
+
+def cle_doublon(offre):
+    # La même offre arrive souvent par plusieurs sources ou partenaires (La bonne alternance,
+    # Indeed, Direct Emploi…), sous un autre identifiant : on la reconnaît à l'entreprise et à l'intitulé.
+    return normaliser(offre["entreprise"]), normaliser(offre["intitule"])
 
 
 def selectionner(connexion):
-    return connexion.cursor(row_factory=dict_row).execute(REQUETE_SELECTION, (NB_OFFRES,)).fetchall()
+    # Les 5 meilleures, sans doublon entre elles ni avec une offre déjà envoyée, postulée ou écartée.
+    # Un doublon reste en statut nouvelle et n'est jamais proposé.
+    curseur = connexion.cursor(row_factory=dict_row)
+    vues = {cle_doublon(o) for o in curseur.execute(REQUETE_DEJA_TRAITEES).fetchall()}
+    retenues = []
+    for offre in curseur.execute(REQUETE_CANDIDATES).fetchall():
+        cle = cle_doublon(offre)
+        if cle in vues:
+            continue
+        vues.add(cle)
+        retenues.append(offre)
+        if len(retenues) == NB_OFFRES:
+            break
+    return retenues
 
 
 def formater_offre(offre):

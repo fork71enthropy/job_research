@@ -62,3 +62,27 @@ la_bonne_alternance.appeler = lambda parametres: {
 offres, alertes = la_bonne_alternance.collecter()
 assert len(offres) == 299 and len(alertes) == 2, (len(offres), alertes)
 print("Collecte : OK")
+
+# Indeed (JobSpy) : NaN de pandas -> None, filtre alternance + informatique/data, stage écarté.
+from datetime import date as jour
+from sources import filtres, jobspy_indeed
+
+nan = float("nan")
+ligne = {"site": "indeed", "id": "in-1", "title": "Alternance développeur Python", "company": "EDF", "location": "Lyon, ARA, France",
+         "is_remote": nan, "description": "Contrat d'apprentissage de 24 mois.", "skills": nan,
+         "job_url": "https://fr.indeed.com/viewjob?jk=1", "date_posted": jour(2026, 12, 21)}
+offre = jobspy_indeed.convertir(ligne)
+assert set(offre) == set(collecte.COLONNES), set(offre) ^ set(collecte.COLONNES)
+assert offre["teletravail"] is None and offre["competences"] is None and offre["date_publication"].day == 21
+assert jobspy_indeed.est_pertinente(ligne)
+assert not jobspy_indeed.est_pertinente({**ligne, "title": "Data analyst", "description": "CDI."})
+assert not filtres.est_alternance("Stage - Data analyst", "Stage pouvant déboucher sur une alternance.")
+assert not filtres.est_alternance("Data scientist", "Algorithmes d'apprentissage automatique.")
+assert filtres.est_alternance("Développeur Python", "Poste en apprentissage, rythme 3 semaines / 1 semaine.")
+
+# Indeed muet (blocage) : alerte.
+jobspy_indeed.rechercher = lambda terme: []
+jobspy_indeed.PAUSE_ENTRE_RECHERCHES = 0
+offres, alertes = jobspy_indeed.collecter()
+assert offres == [] and any("blocage" in a for a in alertes), alertes
+print("Collecte Indeed : OK")

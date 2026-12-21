@@ -1,7 +1,6 @@
 import html
 import json
 import os
-import re
 import time
 import urllib.error
 import urllib.parse
@@ -11,6 +10,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import config  # noqa: F401  (charge le .env)
+from sources.filtres import informatique_ou_data
 
 NOM = "la_bonne_alternance"
 URL = "https://api.apprentissage.beta.gouv.fr/api/job/v1/search"
@@ -22,16 +22,6 @@ PARAMETRES = {
     "longitude": 4.836,
     "radius": 50,
 }
-
-# Filtre de la collecte : seules les offres informatique ou data entrent en base,
-# donc seules elles coûtent un appel de notation. La notation fait le tri fin.
-TITRE_PERTINENT = re.compile(
-    r"\bdata\b|donn[ée]es|python|d[ée]veloppeu|d[ée]veloppement (logiciel|web|informatique|d.applications?|full|back|front)"
-    r"|informatique|logiciel|\bsql\b|\betl\b|cloud|devops|\bBI\b|power ?bi|machine learning|intelligence artificielle"
-    r"|\bIA\b|syst[èe]mes? d.information",
-    re.IGNORECASE,
-)
-TEXTE_PERTINENT = re.compile(r"python|\bsql\b|\betl\b|data engineer|ing[ée]nieur data|pipelines? de donn[ée]es", re.IGNORECASE)
 
 # L'API renvoie au plus 150 offres par source (La bonne alternance, France Travail, les autres
 # partenaires ensemble), sans pagination : au-delà, des offres manquent.
@@ -98,11 +88,7 @@ def convertir(job):
 def est_pertinente(job):
     offre = job["offer"]
     texte = " ".join([offre.get("description") or "", *(offre.get("desired_skills") or [])])
-    return (
-        any(code.startswith("M18") for code in offre.get("rome_codes") or [])
-        or bool(TITRE_PERTINENT.search(offre["title"]))
-        or bool(TEXTE_PERTINENT.search(texte))
-    )
+    return any(code.startswith("M18") for code in offre.get("rome_codes") or []) or informatique_ou_data(offre["title"], texte)
 
 
 def collecter():
