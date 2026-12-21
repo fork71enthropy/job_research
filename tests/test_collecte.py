@@ -17,6 +17,8 @@ job = {
               "publication": {"creation": "2026-12-20T10:00:00.000Z", "expiration": None},
               "target_diploma": {"european": "7", "label": "Master, titre ingénieur"}},
 }
+offre = la_bonne_alternance.convertir({**job, "offer": {**job["offer"], "title": "Data &amp; IA en alternance"}})
+assert offre["intitule"] == "Data & IA en alternance"
 offre = la_bonne_alternance.convertir(job)
 assert offre["partenaire"] == "France Travail" and offre["id_externe"] == "abc123"
 assert offre["date_debut"] == date(2027, 9, 1), offre["date_debut"]  # minuit à Paris, pas la veille
@@ -42,8 +44,21 @@ with psycopg.connect(DATABASE_URL) as connexion:
     finally:
         connexion.rollback()
 
-# Alerte quand un partenaire atteint le plafond de 150 offres.
-la_bonne_alternance.appeler = lambda parametres: {"jobs": [job] * 150, "recruiters": [], "warnings": [{"message": "m", "code": "C"}]}
+# Filtre de la collecte : informatique ou data seulement (titre, code ROME M18, ou Python/SQL dans le texte).
+def avec(**offre):
+    return {**job, "offer": {**job["offer"], "rome_codes": [], "description": "", "desired_skills": [], **offre}}
+
+
+commercial = avec(title="Chargé de développement commercial", rome_codes=["D1407"])
+assert not la_bonne_alternance.est_pertinente(commercial)
+assert la_bonne_alternance.est_pertinente(avec(title="Chargé d'études", rome_codes=["M1826"]))
+assert la_bonne_alternance.est_pertinente(avec(title="Apprenti ingénieur", description="Scripts Python et SQL."))
+assert la_bonne_alternance.est_pertinente(avec(title="Développeur web"))
+
+# Alerte quand une source de l'API atteint le plafond de 150 offres (les partenaires comptent ensemble).
+autre = {**job, "identifier": {**job["identifier"], "partner_label": "Direct Emploi"}}
+la_bonne_alternance.appeler = lambda parametres: {
+    "jobs": [job] * 150 + [commercial] * 10 + [autre] * 149, "recruiters": [], "warnings": [{"message": "m", "code": "C"}]}
 offres, alertes = la_bonne_alternance.collecter()
-assert len(offres) == 150 and len(alertes) == 2, alertes
+assert len(offres) == 299 and len(alertes) == 2, (len(offres), alertes)
 print("Collecte : OK")

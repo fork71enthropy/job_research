@@ -1,5 +1,7 @@
+import html
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -13,16 +15,28 @@ import config  # noqa: F401  (charge le .env)
 NOM = "la_bonne_alternance"
 URL = "https://api.apprentissage.beta.gouv.fr/api/job/v1/search"
 
-# Data engineer, études et développement informatique ; Lyon, 50 km.
+# Toutes les offres à 50 km de Lyon, sans filtre ROME : les offres data et développement sont
+# rangées sous des codes ROME très dispersés (M1826, M1872, K2313…), un filtre ROME en rate.
 PARAMETRES = {
-    "romes": "M1811,M1805",
     "latitude": 45.764,
     "longitude": 4.836,
     "radius": 50,
 }
 
-# L'API renvoie au plus 150 offres par partenaire, sans pagination : au-delà, des offres manquent.
-LIMITE_PAR_PARTENAIRE = 150
+# Filtre de la collecte : seules les offres informatique ou data entrent en base,
+# donc seules elles coûtent un appel de notation. La notation fait le tri fin.
+TITRE_PERTINENT = re.compile(
+    r"\bdata\b|donn[ée]es|python|d[ée]veloppeu|d[ée]veloppement (logiciel|web|informatique|d.applications?|full|back|front)"
+    r"|informatique|logiciel|\bsql\b|\betl\b|cloud|devops|\bBI\b|power ?bi|machine learning|intelligence artificielle"
+    r"|\bIA\b|syst[èe]mes? d.information",
+    re.IGNORECASE,
+)
+TEXTE_PERTINENT = re.compile(r"python|\bsql\b|\betl\b|data engineer|ing[ée]nieur data|pipelines? de donn[ée]es", re.IGNORECASE)
+
+# L'API renvoie au plus 150 offres par source (La bonne alternance, France Travail, les autres
+# partenaires ensemble), sans pagination : au-delà, des offres manquent.
+LIMITE_PAR_SOURCE = 150
+SOURCES_API = {"offres_emploi_lba": "La bonne alternance", "France Travail": "France Travail"}
 ATTENTE_MAX_429 = 120
 FUSEAU = ZoneInfo("Europe/Paris")
 
@@ -66,7 +80,7 @@ def convertir(job):
         "source": NOM,
         "partenaire": identifiant["partner_label"],
         "id_externe": identifiant["partner_job_id"],
-        "intitule": offre["title"],
+        "intitule": html.unescape(offre["title"]),
         "entreprise": lieu_travail.get("name") or lieu_travail.get("legal_name"),
         "lieu": (lieu_travail.get("location") or {}).get("address"),
         "type_contrat": ", ".join(contrat.get("type") or []) or None,
@@ -74,29 +88,41 @@ def convertir(job):
         "duree_mois": contrat.get("duration"),
         "teletravail": contrat.get("remote"),
         "niveau_diplome": diplome.get("label"),
-        "description": offre.get("description"),
+        "description": html.unescape(offre["description"]) if offre.get("description") else None,
         "competences": ", ".join(offre.get("desired_skills") or []) or None,
         "url": job["apply"]["url"],
         "date_publication": lire_date((offre.get("publication") or {}).get("creation")),
     }
 
 
+def est_pertinente(job):
+    offre = job["offer"]
+    texte = " ".join([offre.get("description") or "", *(offre.get("desired_skills") or [])])
+    return (
+        any(code.startswith("M18") for code in offre.get("rome_codes") or [])
+        or bool(TITRE_PERTINENT.search(offre["title"]))
+        or bool(TEXTE_PERTINENT.search(texte))
+    )
+
+
 def collecter():
     reponse = appeler(PARAMETRES)
-    offres = [convertir(job) for job in reponse["jobs"]]
+    jobs = reponse["jobs"]
+    offres = [convertir(job) for job in jobs if est_pertinente(job)]
     alertes = [f"Avertissement de l'API : {a['message']} ({a['code']})" for a in reponse.get("warnings", [])]
-    for partenaire, nombre in Counter(o["partenaire"] for o in offres).items():
-        if nombre >= LIMITE_PAR_PARTENAIRE:
+    par_source = Counter(SOURCES_API.get(j["identifier"]["partner_label"], "autres partenaires") for j in jobs)
+    for source, nombre in par_source.items():
+        if nombre >= LIMITE_PAR_SOURCE:
             alertes.append(
-                f"{partenaire} renvoie {nombre} offres, le maximum de l'API : des offres manquent, "
-                "il faut resserrer la recherche (codes ROME, rayon)."
+                f"{source} renvoie {nombre} offres, le maximum de l'API : des offres manquent, "
+                "il faut resserrer la recherche (rayon, départements)."
             )
     return offres, alertes
 
 
 if __name__ == "__main__":
     offres, alertes = collecter()
-    print(f"{len(offres)} offre(s) renvoyée(s).")
+    print(f"{len(offres)} offre(s) informatique ou data retenue(s).")
     for offre in offres:
         print(f"- [{offre['partenaire']}] {offre['intitule']} | {offre['entreprise']} | {offre['lieu']} | début {offre['date_debut']}")
     for alerte in alertes:

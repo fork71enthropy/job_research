@@ -307,7 +307,7 @@ Base locale : conteneur Docker séparé `alternance_db` sur le port 5434, base `
 | Hébergement | Railway, après une phase complète en local |
 | Alerte | Les 5 meilleures offres du jour, sans seuil, à 8 h |
 | Candidature | Envoi du numéro de l'offre au bot → statut `postule` |
-| Codes ROME | M1811 et M1805, rayon 50 km autour de Lyon, vérifiés à l'étape 4 |
+| Recherche | Toutes les offres à 50 km de Lyon sans filtre ROME (M1811 et M1805 ne renvoyaient aucune offre, les offres data ont des codes dispersés), puis filtre informatique ou data par mots-clés à la collecte |
 | Grille | Poids 3 / 2 / 2 / 1, maximum 40 |
 | Zip et PDF de référence | Hors du dépôt (`.gitignore`) |
 | Dépôt imbriqué | `git init` ici ; ajouter `job_research/` au `.gitignore` du dépôt parent `personnal_projects` |
