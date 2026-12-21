@@ -1,0 +1,4 @@
+psycopg[binary]==3.3.10
+anthropic==2.23.0
+python-dotenv==1.2.4
+tzdata==2025.3
