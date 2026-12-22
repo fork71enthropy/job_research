@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 
 import psycopg
 
-from config import DATABASE_URL
-from sources import SOURCES
+from veille.config import DATABASE_URL
+from veille.sources import SOURCES
 
 COLONNES = [
     "source", "partenaire", "id_externe", "intitule", "entreprise", "lieu", "type_contrat",

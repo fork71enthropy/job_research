@@ -4,12 +4,12 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 
-from alerte import envoyer_alerte
-from bot import traiter_messages
-from collecte import collecter, enregistrer
-from config import DATABASE_URL
-from notation import noter_offres_en_attente
-from telegram import alerter, envoyer
+from veille.etapes.alerte import envoyer_alerte
+from veille.telegram.bot import traiter_messages
+from veille.etapes.collecte import collecter, enregistrer
+from veille.config import DATABASE_URL
+from veille.etapes.notation import noter_offres_en_attente
+from veille.telegram.client import alerter, envoyer
 
 # Points d'entrée des crons. La tâche quotidienne se termine par un message Telegram :
 # un heartbeat si tout va bien, une alerte sinon. Pas de message = la tâche n'a pas tourné.
@@ -63,5 +63,5 @@ def executer(nom, forcer=False):
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in TACHES:
-        sys.exit(f"Usage : python taches.py {{{'|'.join(TACHES)}}} [--forcer]")
+        sys.exit(f"Usage : python -m veille.taches {{{'|'.join(TACHES)}}} [--forcer]")
     executer(sys.argv[1], forcer="--forcer" in sys.argv[2:])

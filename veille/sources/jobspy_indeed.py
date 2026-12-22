@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 
 from jobspy import scrape_jobs
 
-from sources.filtres import est_alternance, informatique_ou_data
+from veille.sources.filtres import est_alternance, informatique_ou_data
 
 # Indeed par la bibliothèque JobSpy (scraping, pas une API). Indeed seulement : LinkedIn est écarté.
 NOM = "jobspy"

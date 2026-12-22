@@ -5,7 +5,7 @@ import time
 import urllib.error
 import urllib.request
 
-import config  # noqa: F401  (charge le .env)
+import veille.config  # noqa: F401  (charge le .env)
 
 PAUSE_AVANT_NOUVELLE_TENTATIVE = 5
 

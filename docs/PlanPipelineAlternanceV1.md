@@ -1,5 +1,7 @@
 # Pipeline de veille d'offres d'alternance : analyse et plan V1
 
+> Note du 22/12/2026 : le code a depuis été regroupé dans le paquet `veille/` (voir `README.md`). Les chemins cités ci-dessous sont ceux de la V1.
+
 Date : 21 décembre 2026. Statut : version 2, après retours (test local puis Railway, top 5 quotidien, passage en postulé via le bot Telegram).
 
 Cible : alternance en data engineering ou développement Python, rentrée 2027, de préférence dans l'énergie, à Lyon ou dans les environs. Source V1 unique : API La bonne alternance.

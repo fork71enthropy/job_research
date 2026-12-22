@@ -3,9 +3,9 @@ import os
 
 import psycopg
 
-import bot
-import collecte
-from config import DATABASE_URL
+from veille.telegram import bot
+from veille.etapes import collecte
+from veille.config import DATABASE_URL
 
 os.environ["TELEGRAM_CHAT_ID"] = "111"
 

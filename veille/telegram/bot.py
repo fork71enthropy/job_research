@@ -3,8 +3,8 @@ import re
 
 import psycopg
 
-from config import DATABASE_URL
-from telegram import appeler
+from veille.config import DATABASE_URL
+from veille.telegram.client import appeler
 
 # Le bot lit les messages reçus depuis le dernier passage (Telegram les garde 24 h).
 # « 42 » : l'offre 42 passe en postulé ; « ecarte 42 » : elle passe en écartée.

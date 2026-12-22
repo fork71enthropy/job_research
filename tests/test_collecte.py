@@ -3,9 +3,9 @@ from datetime import date
 
 import psycopg
 
-import collecte
-from config import DATABASE_URL
-from sources import la_bonne_alternance
+from veille.etapes import collecte
+from veille.config import DATABASE_URL
+from veille.sources import la_bonne_alternance
 
 # Conversion d'une offre de l'API (champs du swagger) vers les colonnes de la table.
 job = {
@@ -65,7 +65,7 @@ print("Collecte : OK")
 
 # Indeed (JobSpy) : NaN de pandas -> None, filtre alternance + informatique/data, stage écarté.
 from datetime import date as jour
-from sources import filtres, jobspy_indeed
+from veille.sources import filtres, jobspy_indeed
 
 nan = float("nan")
 ligne = {"site": "indeed", "id": "in-1", "title": "Alternance développeur Python", "company": "EDF", "location": "Lyon, ARA, France",

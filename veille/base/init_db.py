@@ -2,7 +2,7 @@ from pathlib import Path
 
 import psycopg
 
-from config import DATABASE_URL
+from veille.config import DATABASE_URL
 
 # Crée les tables au premier lancement sur une base vide (Railway). Sans effet ensuite.
 if __name__ == "__main__":

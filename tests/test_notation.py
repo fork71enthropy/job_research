@@ -1,7 +1,7 @@
 import commun  # noqa: F401  (chemin du projet)
 from types import SimpleNamespace as NS
 
-import notation
+from veille.etapes import notation
 
 captured = {}
 

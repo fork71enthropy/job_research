@@ -9,8 +9,8 @@ from collections import Counter
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-import config  # noqa: F401  (charge le .env)
-from sources.filtres import informatique_ou_data
+import veille.config  # noqa: F401  (charge le .env)
+from veille.sources.filtres import informatique_ou_data
 
 NOM = "la_bonne_alternance"
 URL = "https://api.apprentissage.beta.gouv.fr/api/job/v1/search"

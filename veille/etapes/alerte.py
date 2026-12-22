@@ -4,9 +4,9 @@ import unicodedata
 import psycopg
 from psycopg.rows import dict_row
 
-from config import DATABASE_URL
-from notation import SCORE_MAX
-from telegram import envoyer
+from veille.config import DATABASE_URL
+from veille.etapes.notation import SCORE_MAX
+from veille.telegram.client import envoyer
 
 NB_OFFRES = 5
 

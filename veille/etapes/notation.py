@@ -5,10 +5,10 @@ import psycopg
 from psycopg.rows import dict_row
 from pydantic import BaseModel
 
-from config import DATABASE_URL
+from veille.config import DATABASE_URL
 
 MODELE = "claude-opus-5-5"
-DOSSIER_SKILL = Path(__file__).parent / "skills" / "notation-offres-alternance"
+DOSSIER_SKILL = Path(__file__).resolve().parents[2] / "skills" / "notation-offres-alternance"
 
 
 def charger_skill(dossier):

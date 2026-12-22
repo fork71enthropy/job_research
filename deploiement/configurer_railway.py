@@ -4,7 +4,7 @@ import subprocess
 # Applique aux services Railway leur réglage de cron (Dockerfile, détecté par son chemin ; commande, horaire, pas de
 # redémarrage). Railway refuse les fichiers railway.json sur les nouveaux projets : les
 # réglages passent par son API, avec la session de `railway login` et le projet relié au dossier.
-# Crons en UTC : `taches.py` ne s'exécute que si l'heure de Paris est la bonne (hiver comme été).
+# Crons en UTC : `veille/taches.py` ne s'exécute que si l'heure de Paris est la bonne (hiver comme été).
 
 SERVICES = {
     "quotidien": "0 6,7 * * *",
@@ -29,7 +29,7 @@ if __name__ == "__main__":
     for nom, cron in SERVICES.items():
         reglages = {
             "dockerfilePath": "Dockerfile",
-            "startCommand": f"sh -c 'python init_db.py && python taches.py {nom}'",
+            "startCommand": f"sh -c 'python -m veille.base.init_db && python -m veille.taches {nom}'",
             "cronSchedule": cron,
             "restartPolicyType": "NEVER",
         }

@@ -2,9 +2,9 @@ import commun
 
 import psycopg
 
-import alerte
-import collecte
-from config import DATABASE_URL
+from veille.etapes import alerte
+from veille.etapes import collecte
+from veille.config import DATABASE_URL
 
 # Tout se passe dans une transaction annulée à la fin : les vraies offres ne bougent pas.
 # Les scores de test dépassent 40 pour passer devant les vraies offres du jour.

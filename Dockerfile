@@ -10,5 +10,5 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
-# Chaque service cron de Railway remplace cette commande (voir configurer_railway.py).
-CMD ["python", "taches.py", "quotidien"]
+# Chaque service cron de Railway remplace cette commande (voir deploiement/configurer_railway.py).
+CMD ["python", "-m", "veille.taches", "quotidien"]
